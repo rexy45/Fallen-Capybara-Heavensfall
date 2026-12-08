@@ -1,17 +1,20 @@
 import './index.css';
+import { navigateTo } from '@devvit/web/client';
 import { StrictMode, useEffect, useRef, useState } from 'react';
 import { createRoot } from 'react-dom/client';
 
-function GameContainer() {
+export function GameContainer() {
   const containerRef = useRef<HTMLDivElement>(null);
   const iframeRef = useRef<HTMLIFrameElement>(null);
   const [isFullscreen, setIsFullscreen] = useState(false);
+  const [cinemaMode, setCinemaMode] = useState(false);
 
   useEffect(() => {
     iframeRef.current?.focus();
 
     const onFullscreenChange = () => {
       setIsFullscreen(Boolean(document.fullscreenElement));
+      window.dispatchEvent(new Event('resize'));
       iframeRef.current?.focus();
     };
 
@@ -38,31 +41,64 @@ function GameContainer() {
   }, []);
 
   const toggleFullscreen = async () => {
-    try {
-      if (!document.fullscreenElement) {
-        await containerRef.current?.requestFullscreen();
-      } else {
+    if (document.fullscreenElement) {
+      try {
         await document.exitFullscreen();
+      } catch {
+        setCinemaMode(false);
+        window.dispatchEvent(new Event('resize'));
       }
-    } catch (err) {
-      console.warn('Fullscreen toggle unavailable:', err);
+      iframeRef.current?.focus();
+      return;
+    }
+
+    if (cinemaMode) {
+      setCinemaMode(false);
+      window.dispatchEvent(new Event('resize'));
+      iframeRef.current?.focus();
+      return;
+    }
+
+    try {
+      await containerRef.current?.requestFullscreen();
+    } catch {
+      setCinemaMode((prev) => !prev);
+      window.dispatchEvent(new Event('resize'));
     } finally {
       iframeRef.current?.focus();
     }
   };
 
+  const expanded = isFullscreen || cinemaMode;
+
   return (
     <div
       ref={containerRef}
-      className="relative w-screen h-screen bg-black overflow-hidden"
+      className={
+        cinemaMode
+          ? 'fixed inset-0 w-full h-full z-50 bg-black overflow-hidden'
+          : 'relative w-screen h-screen bg-black overflow-hidden'
+      }
     >
-      <button
-        type="button"
-        onClick={toggleFullscreen}
-        className="absolute top-3 right-3 z-50 px-3 py-1.5 rounded text-xs font-semibold tracking-wide bg-black/70 text-[#F4EFE6] border border-[#D8A657]/50 hover:bg-[#D8A657] hover:text-black transition-colors cursor-pointer"
-      >
-        {isFullscreen ? '✕ Exit Fullscreen' : '⛶ Fullscreen'}
-      </button>
+      <div className="absolute top-3 right-3 z-50 flex items-center gap-2">
+        <button
+          type="button"
+          onClick={toggleFullscreen}
+          className="px-3 py-1.5 rounded text-xs font-semibold tracking-wide bg-black/70 text-[#F4EFE6] border border-[#D8A657]/50 hover:bg-[#D8A657] hover:text-black transition-colors cursor-pointer"
+        >
+          {expanded ? '✕ Exit Fullscreen' : '⛶ Fullscreen'}
+        </button>
+
+        <button
+          type="button"
+          onClick={() =>
+            navigateTo('https://rexy45.github.io/Fallen-Capybara-Heavensfall/')
+          }
+          className="px-3 py-1.5 rounded text-xs font-semibold tracking-wide bg-black/70 text-[#F4EFE6] border border-[#D8A657]/50 hover:bg-[#D8A657] hover:text-black transition-colors cursor-pointer"
+        >
+          ↗ Pop Out
+        </button>
+      </div>
 
       <iframe
         ref={iframeRef}

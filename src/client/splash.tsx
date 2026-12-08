@@ -1,10 +1,36 @@
 import './index.css';
 
 import { requestExpandedMode } from '@devvit/web/client';
-import { StrictMode } from 'react';
+import { StrictMode, useEffect, useState } from 'react';
 import { createRoot } from 'react-dom/client';
+import type { LeaderboardResponse } from '../shared/api';
 
 export const Splash = () => {
+  const [leaderboard, setLeaderboard] = useState<LeaderboardResponse | null>(null);
+  const [loading, setLoading] = useState(true);
+
+  useEffect(() => {
+    let active = true;
+    const load = async () => {
+      try {
+        const res = await fetch('/api/leaderboard');
+        if (!res.ok) return;
+        const data = (await res.json()) as LeaderboardResponse;
+        if (active) setLeaderboard(data);
+      } catch {
+        // Fallback silently to empty state
+      } finally {
+        if (active) setLoading(false);
+      }
+    };
+    void load();
+    return () => {
+      active = false;
+    };
+  }, []);
+
+  const entries = leaderboard?.entries ?? [];
+  const personalBest = leaderboard?.personalBest ?? null;
   return (
     <div className="relative flex flex-col justify-between min-h-screen w-full overflow-hidden bg-[#0B0D12] text-[#F4EFE6] select-none">
       {/* 16:9 Cover Banner with Dark Gradient Vignette */}
@@ -31,18 +57,56 @@ export const Splash = () => {
             Exiled from the High Heavens. Reclaim your celestial blade, purify the three Corrupted Shrines, and ascend North Peak.
           </p>
 
-          {/* Teammate Redis Leaderboard Mount Slot */}
+          {/* Top 5 Shrine Leaderboard */}
           <div
             id="leaderboard-mount"
             data-slot="redis-leaderboard"
-            className="w-full max-w-md rounded-md border border-[#D8A657]/30 bg-black/60 px-4 py-2.5 text-xs text-[#F4EFE6]/70 flex items-center justify-between"
+            className="w-full max-w-md rounded-md border border-[#D8A657]/65 bg-[#0B0D12]/90 px-4 py-3 text-xs text-[#F4EFE6] shadow-[0_0_18px_rgba(0,0,0,0.65)]"
           >
-            <span className="font-semibold tracking-wider text-[#D8A657]/90 uppercase">
-              Shrine Speedrun Leaderboard
-            </span>
-            <span className="text-[11px] text-[#F4EFE6]/55">
-              Redis leaderboard slot ready
-            </span>
+            <div className="flex items-center justify-between border-b border-[#D8A657]/25 pb-1.5 mb-2">
+              <span className="font-bold tracking-wider text-[#D8A657] uppercase">
+                Top 5 Shrine Leaderboard
+              </span>
+              {personalBest && (
+                <span className="text-[11px] text-[#F4EFE6]/75">
+                  Best: <strong className="text-[#FFD66B]">{personalBest.score.toLocaleString()}</strong> ({personalBest.rank})
+                </span>
+              )}
+            </div>
+
+            {loading ? (
+              <div className="py-1 text-center text-[11px] text-[#F4EFE6]/55">
+                Loading Shrine records...
+              </div>
+            ) : entries.length === 0 ? (
+              <div className="py-1 text-center text-[11px] text-[#F4EFE6]/70">
+                Be the first to claim the Shrine!
+              </div>
+            ) : (
+              <ul className="space-y-1">
+                {entries.map((entry, idx) => (
+                  <li
+                    key={`${entry.username}-${idx}`}
+                    className="flex items-center justify-between py-0.5 text-[11px]"
+                  >
+                    <div className="flex items-center gap-2 min-w-0">
+                      <span className="w-5 font-black text-[#D8A657]">#{idx + 1}</span>
+                      <span className="truncate font-semibold text-[#F4EFE6]">
+                        {entry.username}
+                      </span>
+                    </div>
+                    <div className="flex items-center gap-2 shrink-0">
+                      <span className="px-1.5 py-0.5 rounded bg-[#D8A657]/20 border border-[#D8A657]/50 text-[#FFD66B] font-bold text-[10px]">
+                        {entry.rank}
+                      </span>
+                      <span className="font-mono font-bold text-[#F4EFE6]">
+                        {entry.score.toLocaleString()}
+                      </span>
+                    </div>
+                  </li>
+                ))}
+              </ul>
+            )}
           </div>
 
           <button

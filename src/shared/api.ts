@@ -16,3 +16,15 @@ export type DecrementResponse = {
   postId: string;
   count: number;
 };
+
+export type LeaderboardEntry = {
+  username: string;
+  score: number;
+  rank: string;
+};
+
+export type LeaderboardResponse = {
+  entries: LeaderboardEntry[];
+  username: string;
+  personalBest: LeaderboardEntry | null;
+};

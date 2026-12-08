@@ -12,30 +12,60 @@ export function GameContainer() {
   useEffect(() => {
     iframeRef.current?.focus();
 
+    let lastSubmittedKey = '';
+    const postLeaderboardScore = async (score: unknown, rank: unknown) => {
+      const numScore = Number(score);
+      if (!Number.isFinite(numScore) || numScore < 0) return;
+      const cleanScore = Math.round(numScore);
+      const cleanRank = typeof rank === 'string' && rank.trim() ? rank.trim().toUpperCase() : 'B';
+      const dedupKey = `${cleanScore}:${cleanRank}`;
+      if (dedupKey === lastSubmittedKey) return;
+      lastSubmittedKey = dedupKey;
+
+      try {
+        await fetch('/api/leaderboard', {
+          method: 'POST',
+          headers: { 'Content-Type': 'application/json' },
+          body: JSON.stringify({ score: cleanScore, rank: cleanRank }),
+        });
+      } catch (err) {
+        console.error('Failed to submit Heavensfall leaderboard score:', err);
+      }
+    };
+
     const onFullscreenChange = () => {
       setIsFullscreen(Boolean(document.fullscreenElement));
       window.dispatchEvent(new Event('resize'));
       iframeRef.current?.focus();
     };
 
-    const onMessage = async (event: MessageEvent) => {
-      if (event.data?.type === 'HEAVENSFALL_SUBMIT_SCORE') {
-        try {
-          await fetch('/api/score/submit', {
-            method: 'POST',
-            headers: { 'Content-Type': 'application/json' },
-            body: JSON.stringify(event.data.payload ?? {}),
-          });
-        } catch (err) {
-          console.error('Failed to submit Heavensfall score:', err);
-        }
+    const onCustomScore = (event: Event) => {
+      const detail = (event as CustomEvent<{ score?: unknown; rank?: unknown }>).detail;
+      if (detail && detail.score !== undefined) {
+        void postLeaderboardScore(detail.score, detail.rank);
+      }
+    };
+
+    const onMessage = (event: MessageEvent) => {
+      const data = event.data as
+        | { type?: string; score?: unknown; rank?: unknown; payload?: { score?: unknown; rank?: unknown } }
+        | undefined;
+      if (!data) return;
+
+      if (data.type === 'heavensfall:score' || data.type === 'GAME_VICTORY' || data.type === 'GAME_DEFEAT') {
+        void postLeaderboardScore(data.score, data.rank);
+      } else if (data.type === 'HEAVENSFALL_SUBMIT_SCORE') {
+        const p = data.payload ?? {};
+        void postLeaderboardScore(p.score, p.rank);
       }
     };
 
     document.addEventListener('fullscreenchange', onFullscreenChange);
+    window.addEventListener('heavensfall:score', onCustomScore);
     window.addEventListener('message', onMessage);
     return () => {
       document.removeEventListener('fullscreenchange', onFullscreenChange);
+      window.removeEventListener('heavensfall:score', onCustomScore);
       window.removeEventListener('message', onMessage);
     };
   }, []);

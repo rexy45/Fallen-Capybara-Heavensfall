@@ -76,7 +76,7 @@ export function GameContainer() {
       ref={containerRef}
       className={
         cinemaMode
-          ? 'fixed inset-0 w-full h-full z-50 bg-black overflow-hidden'
+          ? 'fixed inset-0 w-full h-full z-50 bg-black overflow-hidden touch-none'
           : 'relative w-screen h-screen bg-black overflow-hidden'
       }
     >
@@ -106,7 +106,7 @@ export function GameContainer() {
         title="Fallen Capybara: Heavensfall"
         allow="autoplay; fullscreen; gamepad; pointer-lock"
         allowFullScreen
-        className="w-full h-full border-0 block"
+        className="w-full h-full border-0 block touch-none"
       />
     </div>
   );

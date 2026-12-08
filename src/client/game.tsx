@@ -1,9 +1,20 @@
 import './index.css';
-import { StrictMode, useEffect } from 'react';
+import { StrictMode, useEffect, useRef, useState } from 'react';
 import { createRoot } from 'react-dom/client';
 
 function GameContainer() {
+  const containerRef = useRef<HTMLDivElement>(null);
+  const iframeRef = useRef<HTMLIFrameElement>(null);
+  const [isFullscreen, setIsFullscreen] = useState(false);
+
   useEffect(() => {
+    iframeRef.current?.focus();
+
+    const onFullscreenChange = () => {
+      setIsFullscreen(Boolean(document.fullscreenElement));
+      iframeRef.current?.focus();
+    };
+
     const onMessage = async (event: MessageEvent) => {
       if (event.data?.type === 'HEAVENSFALL_SUBMIT_SCORE') {
         try {
@@ -17,17 +28,49 @@ function GameContainer() {
         }
       }
     };
+
+    document.addEventListener('fullscreenchange', onFullscreenChange);
     window.addEventListener('message', onMessage);
-    return () => window.removeEventListener('message', onMessage);
+    return () => {
+      document.removeEventListener('fullscreenchange', onFullscreenChange);
+      window.removeEventListener('message', onMessage);
+    };
   }, []);
 
+  const toggleFullscreen = async () => {
+    try {
+      if (!document.fullscreenElement) {
+        await containerRef.current?.requestFullscreen();
+      } else {
+        await document.exitFullscreen();
+      }
+    } catch (err) {
+      console.warn('Fullscreen toggle unavailable:', err);
+    } finally {
+      iframeRef.current?.focus();
+    }
+  };
+
   return (
-    <div style={{ width: '100vw', height: '100vh', margin: 0, padding: 0, overflow: 'hidden', background: '#0b1018' }}>
+    <div
+      ref={containerRef}
+      className="relative w-screen h-screen bg-black overflow-hidden"
+    >
+      <button
+        type="button"
+        onClick={toggleFullscreen}
+        className="absolute top-3 right-3 z-50 px-3 py-1.5 rounded text-xs font-semibold tracking-wide bg-black/70 text-[#F4EFE6] border border-[#D8A657]/50 hover:bg-[#D8A657] hover:text-black transition-colors cursor-pointer"
+      >
+        {isFullscreen ? '✕ Exit Fullscreen' : '⛶ Fullscreen'}
+      </button>
+
       <iframe
+        ref={iframeRef}
         src="./game/index.html"
         title="Fallen Capybara: Heavensfall"
-        allow="autoplay; fullscreen; gamepad"
-        style={{ width: '100%', height: '100%', border: 'none', display: 'block' }}
+        allow="autoplay; fullscreen; gamepad; pointer-lock"
+        allowFullScreen
+        className="w-full h-full border-0 block"
       />
     </div>
   );

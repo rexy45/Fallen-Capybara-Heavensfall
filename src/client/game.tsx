@@ -7,7 +7,13 @@ export function GameContainer() {
   const containerRef = useRef<HTMLDivElement>(null);
   const iframeRef = useRef<HTMLIFrameElement>(null);
   const [isFullscreen, setIsFullscreen] = useState(false);
-  const [cinemaMode, setCinemaMode] = useState(false);
+  const [cinemaMode, setCinemaMode] = useState(() => {
+    if (typeof window === 'undefined') return false;
+    return (
+      window.matchMedia?.('(pointer: coarse)').matches ||
+      /Mobi|Android|iPhone|iPad/i.test(navigator.userAgent)
+    );
+  });
 
   useEffect(() => {
     iframeRef.current?.focus();
@@ -90,10 +96,14 @@ export function GameContainer() {
     }
 
     try {
-      await containerRef.current?.requestFullscreen();
+      await document.documentElement.requestFullscreen();
     } catch {
-      setCinemaMode((prev) => !prev);
-      window.dispatchEvent(new Event('resize'));
+      try {
+        await containerRef.current?.requestFullscreen();
+      } catch {
+        setCinemaMode((prev) => !prev);
+        window.dispatchEvent(new Event('resize'));
+      }
     } finally {
       iframeRef.current?.focus();
     }
@@ -106,8 +116,8 @@ export function GameContainer() {
       ref={containerRef}
       className={
         cinemaMode
-          ? 'fixed inset-0 w-full h-full z-50 bg-black overflow-hidden touch-none'
-          : 'relative w-screen h-screen bg-black overflow-hidden'
+          ? 'fixed inset-0 w-screen h-[100dvh] max-h-[100dvh] z-50 bg-black overflow-hidden touch-none'
+          : 'relative w-screen h-[100dvh] max-h-[100dvh] bg-black overflow-hidden touch-none'
       }
     >
       <div className="absolute top-3 right-3 z-50 flex items-center gap-2">

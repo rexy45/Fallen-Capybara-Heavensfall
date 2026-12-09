@@ -92,13 +92,14 @@ body {
 		</style>
 		<link id="-gd-engine-icon" rel="icon" type="image/png" href="index.icon.png" />
 <link rel="apple-touch-icon" href="index.apple-touch-icon.png"/>
-		<style>html, body, #canvas { touch-action: none !important; user-select: none; -webkit-user-select: none; overflow: hidden; }</style>
+		<style>html, body, #canvas { width: 100vw; height: 100dvh; max-height: 100dvh; touch-action: none !important; user-select: none; -webkit-user-select: none; overflow: hidden; } #fs-btn { position: fixed; top: 10px; right: 10px; z-index: 9999; padding: 6px 10px; border-radius: 6px; border: 1px solid #D8A657; background: rgba(11,13,18,0.82); color: #F4EFE6; font: 700 14px/1 sans-serif; cursor: pointer; touch-action: manipulation; }</style>
 
 	</head>
 	<body>
 		<canvas id="canvas">
 			Your browser does not support the canvas tag.
 		</canvas>
+		<button id="fs-btn" type="button" aria-label="Toggle Fullscreen">⛶</button>
 
 		<noscript>
 			Your browser does not support JavaScript.
@@ -112,7 +113,7 @@ body {
 
 		<script src="index.js"></script>
 		<script>
-const GODOT_CONFIG = {"args":[],"canvasResizePolicy":2,"emscriptenPoolSize":8,"ensureCrossOriginIsolationHeaders":true,"executable":"index","experimentalVK":false,"fileSizes":{"index.pck":533344,"index.wasm":39514754},"focusCanvas":true,"gdextensionLibs":[],"godotPoolSize":4};
+const GODOT_CONFIG = {"args":[],"canvasResizePolicy":2,"emscriptenPoolSize":8,"ensureCrossOriginIsolationHeaders":true,"executable":"index","experimentalVK":false,"fileSizes":{"index.pck":536400,"index.wasm":39514754},"focusCanvas":true,"gdextensionLibs":[],"godotPoolSize":4};
 const GODOT_THREADS_ENABLED = false;
 const engine = new Engine(GODOT_CONFIG);
 
@@ -214,6 +215,18 @@ const engine = new Engine(GODOT_CONFIG);
 			setStatusMode('hidden');
 		}, displayFailureNotice);
 	}
+}());
+
+(function () {
+	const fsBtn = document.getElementById('fs-btn');
+	if (!fsBtn) return;
+	fsBtn.addEventListener('click', () => {
+		if (document.fullscreenElement) {
+			document.exitFullscreen().catch(() => {});
+		} else {
+			document.documentElement.requestFullscreen().catch(() => {});
+		}
+	});
 }());
 		</script>
 	</body>
